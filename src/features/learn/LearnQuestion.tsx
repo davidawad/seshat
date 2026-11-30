@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
+import { type ReactNode, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { CardImage } from '../../components/CardImage'
 import { Legible } from '../../components/Legible'
 import { matchesBinding } from '../../lib/keybindings'
@@ -36,9 +36,9 @@ interface LearnQuestionProps {
   readonly cards: readonly StudyCard[]
   readonly stage: Stage
   readonly onDone: (resolution: Resolution) => void
+  /** The session's End session button: bottom-left under the card on the reveal, mirroring "I was right". */
+  readonly endSession?: ReactNode
 }
-
-const STAGE_LABEL: Readonly<Record<Stage, string>> = { choice: 'Multiple choice', typed: 'Type the answer' }
 
 /** The "I don't know" shortcut (`learn.dontKnow`), live only while the multiple-choice options are on screen. */
 const useDontKnowShortcut = (active: boolean, onPress: () => void): void => {
@@ -184,7 +184,7 @@ const Typed = ({ front, image, onSubmit }: TypedProps) => {
  * Again/Hard/Good/Easy self-rating on typed answers when that setting is on. Reuses Study's reveal
  * panel and shortcuts so feedback, live-region announcements and the settings flags behave identically.
  */
-export const LearnQuestion = ({ card, cards, stage, onDone }: LearnQuestionProps) => {
+export const LearnQuestion = ({ card, cards, stage, onDone, endSession }: LearnQuestionProps) => {
   const {
     state: {
       settings: { confidencePromptEnabled, selfRatingPromptEnabled },
@@ -225,6 +225,12 @@ export const LearnQuestion = ({ card, cards, stage, onDone }: LearnQuestionProps
     [confidence, correct, onDone],
   )
   const selfRating = stage === 'typed' && selfRatingPromptEnabled
+  // "I was right": counts as correct. Advances at once unless the learner still self-rates this answer.
+  const override = useCallback(() => {
+    if (selfRating) setCorrect(true)
+    else
+      onDone({ correct: true, grade: derivedGrade(true), confidence, elapsedMs: performance.now() - shownAt.current })
+  }, [confidence, onDone, selfRating])
   const continueAction = useMemo(
     () => (step === 'reveal' && !selfRating ? () => finish(derivedGrade(correct)) : undefined),
     [step, selfRating, finish, correct],
@@ -239,9 +245,6 @@ export const LearnQuestion = ({ card, cards, stage, onDone }: LearnQuestionProps
 
   return (
     <div className="learn-question">
-      <p className="learn-stage" data-testid={TESTIDS.learnStage}>
-        {STAGE_LABEL[stage]}
-      </p>
       {step === 'answer' && options !== null && (
         <>
           <Choice front={face.front} image={face.image} options={options.options} active onPick={pickOption} />
@@ -267,6 +270,7 @@ export const LearnQuestion = ({ card, cards, stage, onDone }: LearnQuestionProps
       )}
       {step === 'reveal' && (
         <RevealPanel
+          key={String(correct)}
           card={card}
           attempt={attemptFor(card, response)}
           correct={correct}
@@ -274,13 +278,24 @@ export const LearnQuestion = ({ card, cards, stage, onDone }: LearnQuestionProps
           selfRatingEnabled={selfRating}
           selfExplanation={null}
           onSelfExplanationChange={() => undefined}
+          onOverride={overrideFor(response, override)}
+          cornerStart={endSession}
         >
           <p className="learn-next">{nextHint(stage, correct)}</p>
         </RevealPanel>
       )}
+      <EndRow hidden={step === 'reveal'}>{endSession}</EndRow>
     </div>
   )
 }
+
+/** End session, bottom-left under the question, on the steps where the reveal card does not carry it. */
+const EndRow = ({ hidden, children }: { readonly hidden: boolean; readonly children: ReactNode }) =>
+  hidden || children === undefined ? null : <div className="learn-end-row">{children}</div>
+
+/** "I was right" needs an answer to vouch for: none after "I don't know". */
+const overrideFor = (response: string, override: () => void): (() => void) | undefined =>
+  response.trim() === '' ? undefined : override
 
 const nextHint = (stage: Stage, correct: boolean): string => {
   if (!correct) return 'This one comes back soon.'

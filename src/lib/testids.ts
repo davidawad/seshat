@@ -194,6 +194,7 @@ export const TESTIDS = {
   studyShowOptions: 'study-show-options',
   studyMcqOptions: 'study-mcq-options',
   studyContinue: 'study-continue',
+  studyOverride: 'study-override',
   studyConfidenceGuessed: 'study-confidence-guessed',
   studyConfidenceUnsure: 'study-confidence-unsure',
   studyConfidenceSure: 'study-confidence-sure',
@@ -250,7 +251,6 @@ export const TESTIDS = {
   // Learn (/sets/:id/learn)
   learnPage: 'learn-page',
   learnProgress: 'learn-progress',
-  learnStage: 'learn-stage',
   learnPrompt: 'learn-prompt',
   learnOptions: 'learn-options',
   learnOption: 'learn-option',

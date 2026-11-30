@@ -18,7 +18,7 @@
 
 .review-session > .review-progress {
   align-self: stretch;
-  margin-bottom: 0;
+  margin-bottom: 0.75rem;
 }
 
 .review-session > .illuminated-panel,
@@ -355,5 +355,83 @@
 
   .study-card {
     gap: 1rem;
+  }
+}
+
+/* The reveal card with Continue 5px under it, and two corner buttons on that same line: "I was right"
+   (bottom-right) and Learn's End session (bottom-left). They are absolutely placed against
+   `.review-card-anchor` (the card's box, which does not scroll), so they take no layout space.
+   `:not(.illuminated-panel)` lifts the specificity over `.review-session > div:not(...):not(...)`. */
+.review-session > div.review-card-stack:not(.illuminated-panel),
+.learn-question > div.review-card-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  /* Continue sits 5px under the card, on the same line as the corner buttons. */
+  gap: 5px;
+  width: 100%;
+  max-width: 52rem;
+  min-height: 0;
+}
+
+.review-card-anchor {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.review-card-stack > .study-continue {
+  margin-top: 0;
+}
+
+.review-override-button,
+.review-corner-start {
+  position: absolute;
+  top: calc(100% + 5px);
+  font-size: 0.9rem;
+}
+
+.review-override-button {
+  right: 0;
+}
+
+.review-corner-start {
+  left: 0;
+}
+
+/* The reveal card hugs its content (no fixed 5:3 box, so no empty bands above and below the text);
+   long content still scrolls inside it via the panel's max-height. */
+.review-card-anchor > .illuminated-panel.study-panel {
+  aspect-ratio: auto;
+  min-height: 0;
+  flex: 0 1 auto;
+}
+
+@media (min-width: 641px) {
+  /* The stack and Continue keep their natural height instead of splitting the free space 50/50
+     (which floated Continue ~160px under the card); both sit right under the card. */
+  .review-session > div.review-card-stack,
+  .review-session > div.study-continue,
+  .learn-question > div.review-card-stack {
+    flex: 0 1 auto;
+  }
+}
+
+/* Phones: three buttons do not fit on one line, so the corner buttons drop into the flow under the
+   card, each on its own side, with Continue below them. */
+@media (max-width: 640px) {
+  .review-override-button,
+  .review-corner-start {
+    position: static;
+    margin-top: 5px;
+  }
+
+  .review-override-button {
+    align-self: flex-end;
+  }
+
+  .review-corner-start {
+    align-self: flex-start;
   }
 }

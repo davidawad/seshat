@@ -87,16 +87,24 @@ export const ReviewSession = ({ card, position, total, lead, onAdvance }: Review
     [attempt, card.content],
   )
 
-  const handleGrade = useCallback(
-    (grade: Grade) => {
+  const commit = useCallback(
+    (grade: Grade, wasCorrect: boolean) => {
       const elapsedMs = performance.now() - promptShownAt.current
       const trimmedExplanation =
         selfExplanation !== null && selfExplanation.trim() !== '' ? selfExplanation.trim() : null
-      recordReview(card.id, grade, confidence, correct, elapsedMs, trimmedExplanation)
-      onAdvance(grade, correct)
+      recordReview(card.id, grade, confidence, wasCorrect, elapsedMs, trimmedExplanation)
+      onAdvance(grade, wasCorrect)
     },
-    [card.id, confidence, correct, onAdvance, recordReview, selfExplanation],
+    [card.id, confidence, onAdvance, recordReview, selfExplanation],
   )
+  const handleGrade = useCallback((grade: Grade) => commit(grade, correct), [commit, correct])
+
+  // "I was right": with self-rating off it counts as correct and advances at once (Quizlet's override);
+  // with self-rating on it flips the verdict so the learner still picks the grade.
+  const handleOverride = useCallback(() => {
+    if (selfRatingPromptEnabled) setCorrect(true)
+    else commit(derivedGrade(true), true)
+  }, [commit, selfRatingPromptEnabled])
 
   // Space presses Continue exactly when a Continue button is on screen and enabled.
   const continueAction = useMemo(() => {
@@ -156,6 +164,7 @@ export const ReviewSession = ({ card, position, total, lead, onAdvance }: Review
 
       {step === 'reveal' && (
         <RevealPanel
+          key={String(correct)}
           card={card}
           attempt={attempt}
           correct={correct}
@@ -163,6 +172,7 @@ export const ReviewSession = ({ card, position, total, lead, onAdvance }: Review
           selfRatingEnabled={selfRatingPromptEnabled}
           selfExplanation={selfExplanation}
           onSelfExplanationChange={setSelfExplanation}
+          onOverride={handleOverride}
         />
       )}
     </div>

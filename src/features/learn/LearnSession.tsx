@@ -100,10 +100,12 @@ const LearnRun = ({ setId, cards: liveCards, onRestart }: LearnRunProps) => {
         cards={cards}
         stage={stage}
         onDone={handleDone}
+        endSession={
+          <button type="button" className="learn-finish" data-testid={TESTIDS.learnFinish} onClick={finish}>
+            End session
+          </button>
+        }
       />
-      <button type="button" className="learn-finish" data-testid={TESTIDS.learnFinish} onClick={finish}>
-        End session
-      </button>
     </div>
   )
 }

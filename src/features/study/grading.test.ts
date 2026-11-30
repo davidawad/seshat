@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest'
 import type { ClozeContent, ImageOcclusionContent, McqContent, ShortAnswerContent } from '../../types'
 import {
   type Attempt,
+  answersMatch,
+  choiceLetter,
   attemptLabel,
   correctAnswerLabel,
   derivedGrade,
@@ -250,5 +252,45 @@ describe('derivedGrade', () => {
   it('maps correct to good and incorrect to again', () => {
     expect(derivedGrade(true)).toBe('good')
     expect(derivedGrade(false)).toBe('again')
+  })
+})
+
+describe('answersMatch: lenient multiple-choice answers', () => {
+  const denominator = 'D (Denominator) -- The denominator is the number below the fraction line.'
+  const proper = 'B (Proper) -- A proper fraction is one in which the numerator is smaller.'
+  it.each([
+    ['d', denominator],
+    ['D.', denominator],
+    ['(d)', denominator],
+    ['D)', denominator],
+    ['denominator', denominator],
+    ['D (Denominator)', denominator],
+    ['B. Proper', proper],
+    ['b', proper],
+    ['proper', proper],
+    ['B. Proper', 'B. Proper'],
+    ['b', 'B. Proper'],
+    ['Proper', 'B. Proper'],
+    ['c', 'C'],
+    ['C - Mixed', 'C - Mixed number'],
+  ])('accepts %j for %j', (response, answer) => {
+    expect(answersMatch(response, answer)).toBe(true)
+  })
+
+  it.each([
+    ['c', denominator],
+    ['numerator', denominator],
+    ['a', 'a dog'],
+    ['a', 'a-ha'],
+    ['', 'D'],
+    ['A. Improper', proper],
+  ])('rejects %j for %j', (response, answer) => {
+    expect(answersMatch(response, answer)).toBe(false)
+  })
+
+  it('choiceLetter ignores words that merely start with a letter', () => {
+    expect(choiceLetter('a dog')).toBeNull()
+    expect(choiceLetter('Apple')).toBeNull()
+    expect(choiceLetter('(B) thing')).toBe('b')
   })
 })

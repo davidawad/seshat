@@ -70,6 +70,46 @@ export const normalizeAnswer = (input: string): string =>
     .replace(/\s+/g, ' ')
     .replace(/[.,!?;:'"]+$/, '')
 
+/**
+ * A leading answer-choice letter: "D", "d.", "(b)", "B) ...", "C: ...", "D (Denominator) -- ...", "A - ...".
+ * A bare word that merely starts with a letter ("a dog", "a-ha") is not one: the letter must stand alone
+ * or be followed by `.`, `)`, `:`, `]`, an opening paren, or a spaced dash.
+ */
+const CHOICE_LETTER = /^\s*[([]?([a-h])(?:[.):\]]|\s*\(|\s+[-\u2013\u2014]|\s*$)/i
+
+/** The choice letter `text` leads with, lowercased, or `null`. Exported for tests. */
+export const choiceLetter = (text: string): string | null => CHOICE_LETTER.exec(text)?.[1]?.toLowerCase() ?? null
+
+/** Splits off a trailing explanation: "D (Denominator) -- The denominator is..." -> "D (Denominator)". */
+const EXPLANATION_SEPARATOR = /\s+(?:--|\u2014|\u2013)\s+/
+
+/**
+ * The shorter forms a stored answer may be typed as, besides the whole string: the part before an
+ * explanation separator, and the choice text after a leading letter, unwrapped from parens
+ * ("D (Denominator) -- ..." -> "Denominator"; "B. Proper" -> "Proper").
+ */
+const answerForms = (answer: string): readonly string[] => {
+  const head = answer.split(EXPLANATION_SEPARATOR)[0] ?? answer
+  const match = CHOICE_LETTER.exec(head)
+  const afterLetter =
+    match === null ? null : head.slice(match[0].length).trim().replace(/^\(/, '').replace(/\)$/, '').trim()
+  return [answer, head, ...(afterLetter !== null && afterLetter !== '' ? [afterLetter] : [])]
+}
+
+/**
+ * Whether a typed response matches a stored answer. Beyond exact (normalized) equality it accepts the
+ * multiple-choice shapes question banks use: the same choice letter in any dress ("d", "D.", "(d)",
+ * "B. Proper" vs "B (Proper) -- ..."), the answer without its trailing "-- explanation", or the
+ * choice text alone ("denominator").
+ */
+export const answersMatch = (response: string, answer: string): boolean => {
+  const normalized = normalizeAnswer(response)
+  if (normalized === '') return false
+  if (answerForms(answer).some((form) => normalizeAnswer(form) === normalized)) return true
+  const answerLetter = choiceLetter(answer.split(EXPLANATION_SEPARATOR)[0] ?? answer)
+  return answerLetter !== null && choiceLetter(response) === answerLetter
+}
+
 /** Whether the attempt has enough content to be submitted for grading. */
 export const isAttemptComplete = (content: CardContent, attempt: Attempt): boolean => {
   switch (content.kind) {
@@ -89,15 +129,14 @@ export const isCorrect = (content: CardContent, attempt: Attempt): boolean => {
   switch (content.kind) {
     case 'short-answer': {
       if (attempt.kind !== 'short-answer') return false
-      const normalized = normalizeAnswer(attempt.response)
-      return [content.answer, ...content.acceptableAnswers].some(
-        (candidate) => normalizeAnswer(candidate) === normalized,
+      return [content.answer, ...content.acceptableAnswers].some((candidate) =>
+        answersMatch(attempt.response, candidate),
       )
     }
     case 'cloze': {
       if (attempt.kind !== 'cloze') return false
       const answer = clozeAnswer(content.text)
-      return answer !== null && normalizeAnswer(attempt.response) === normalizeAnswer(answer)
+      return answer !== null && answersMatch(attempt.response, answer)
     }
     case 'mcq': {
       if (attempt.kind !== 'mcq' || attempt.selectedIndex === null) return false
@@ -107,7 +146,7 @@ export const isCorrect = (content: CardContent, attempt: Attempt): boolean => {
       if (attempt.kind !== 'image-occlusion') return false
       const target = content.occlusions.find((region) => region.id === attempt.targetRegionId)
       if (target === undefined) return false
-      return normalizeAnswer(attempt.response) === normalizeAnswer(target.label)
+      return answersMatch(attempt.response, target.label)
     }
   }
 }

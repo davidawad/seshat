@@ -112,6 +112,13 @@ export const KEYBINDING_REGISTRY: readonly KeybindingAction[] = [
   { id: 'studyReveal.hard', defaultKey: '2', label: 'Grade: Hard', scope: 'studyReveal' },
   { id: 'studyReveal.good', defaultKey: '3', label: 'Grade: Good', scope: 'studyReveal' },
   { id: 'studyReveal.easy', defaultKey: '4', label: 'Grade: Easy', scope: 'studyReveal' },
+  // "I was right": override an Incorrect verdict (Study and Learn reveal step). R avoids the WASD/HJKL presets.
+  {
+    id: 'studyReveal.override',
+    defaultKey: 'R',
+    label: 'I was right (count an Incorrect as correct)',
+    scope: 'studyReveal',
+  },
   // Presses the Continue button (Study answer step for typed cards, Study/Learn reveal step) whenever it
   // is shown. Its own scope: Space is also 'flashcards.flip', and the two pages are never open together.
   // Never fires from a text field or a focused button (those use Space natively).

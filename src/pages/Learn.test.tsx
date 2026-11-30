@@ -61,7 +61,12 @@ const reviewLog = (): AppState['reviewLog'] =>
 /** The number N of the "Prompt N" being asked. */
 const askedIndex = (): number => Number(/Prompt (\d+)/.exec(screen.getByTestId(TESTIDS.learnPrompt).textContent)?.[1])
 
-const stage = (): string | null => screen.getByTestId(TESTIDS.learnStage).textContent
+/** Which question type is on screen: options mean multiple choice, a text field means typed. */
+const stage = (): string | null => {
+  if (screen.queryByTestId(TESTIDS.learnOptions) !== null) return 'Multiple choice'
+  if (screen.queryByTestId(TESTIDS.learnAnswerInput) !== null) return 'Type the answer'
+  return null
+}
 
 /** Answers the current question (multiple choice or typed), right or wrong, then presses Continue. */
 const answerCurrent = async (user: UserEvent, correct: boolean) => {

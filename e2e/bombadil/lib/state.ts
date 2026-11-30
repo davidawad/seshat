@@ -73,7 +73,6 @@ const learnState = (doc: Document): string => {
     'learn-empty',
     'learn-no-text-cards',
     'learn-prompt',
-    'learn-stage',
   ]) {
     if (has(id)) return id
   }

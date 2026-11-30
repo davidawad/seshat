@@ -1,6 +1,6 @@
 import { shuffle } from '../test-mode/generate-test'
 import { cardFrontBack } from '../study/card-summary'
-import { type Attempt, isCorrect, normalizeAnswer } from '../study/grading'
+import { type Attempt, answersMatch, isCorrect } from '../study/grading'
 import { textCards } from '../study/text-cards'
 import type { CardId, StudyCard } from '../../types'
 
@@ -234,7 +234,7 @@ export const isTypedCorrect = (card: StudyCard, response: string): boolean => {
     case 'cloze':
       return isCorrect(content, { kind: 'cloze', response })
     case 'mcq':
-      return normalizeAnswer(response) === normalizeAnswer(content.options[content.correctIndex] ?? '')
+      return answersMatch(response, content.options[content.correctIndex] ?? '')
     case 'image-occlusion':
       return false
   }
