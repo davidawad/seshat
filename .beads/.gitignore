@@ -83,3 +83,11 @@ bd.db
 # status and risk an accidental `git add -A` commit) -- caught during the
 # bd->br migration's adversarial review, 2026-08-25.
 issues.jsonl
+
+# br runtime state, local-only like issues.jsonl: its merge base (a copy of
+# issues.jsonl), per-write JSONL snapshots, crash recovery, and stale locks
+# br renames aside (*.stale-<timestamp>-<pid>).
+beads.base.jsonl
+.br_history/
+.br_recovery/
+*.stale-*

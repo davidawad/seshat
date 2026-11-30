@@ -44,3 +44,6 @@ target/
 
 # Launch video assets and their render scripts (large binaries, kept local)
 launch/
+
+# .agents -> .claude: local symlink for tools that read the .agents convention.
+/.agents
