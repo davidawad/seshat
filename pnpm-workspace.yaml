@@ -4,3 +4,6 @@
 minimumReleaseAge: 4320
 minimumReleaseAgeExclude:
   - jsdom@30.0.0
+# The global virtual store (enabled in the user-level pnpm config) breaks vitest: jest-dom's
+# vitest entry resolves `vitest` from the shared store, where it is not installed. Keep a local one.
+enableGlobalVirtualStore: false

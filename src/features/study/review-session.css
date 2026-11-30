@@ -203,7 +203,7 @@
 }
 
 .review-progress-track {
-  flex: 1 1 8rem;
+  flex: 1 1 100%; /* always its own full-width row under the label */
   appearance: none;
   -webkit-appearance: none;
   -moz-appearance: none;
@@ -358,7 +358,12 @@
   }
 }
 
-/* The reveal card with Continue 5px under it, and two corner buttons on that same line: "I was right"
+/* Space between the reveal card and its button row (Continue, I was right, End session). */
+:root {
+  --reveal-button-gap: 0.75rem;
+}
+
+/* The reveal card with Continue 0.75rem under it, and two corner buttons on that same line: "I was right"
    (bottom-right) and Learn's End session (bottom-left). They are absolutely placed against
    `.review-card-anchor` (the card's box, which does not scroll), so they take no layout space.
    `:not(.illuminated-panel)` lifts the specificity over `.review-session > div:not(...):not(...)`. */
@@ -367,8 +372,8 @@
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  /* Continue sits 5px under the card, on the same line as the corner buttons. */
-  gap: 5px;
+  /* Continue sits 0.75rem under the card, on the same line as the corner buttons. */
+  gap: var(--reveal-button-gap);
   width: 100%;
   max-width: 52rem;
   min-height: 0;
@@ -388,7 +393,7 @@
 .review-override-button,
 .review-corner-start {
   position: absolute;
-  top: calc(100% + 5px);
+  top: calc(100% + var(--reveal-button-gap));
   font-size: 0.9rem;
 }
 
@@ -424,7 +429,7 @@
   .review-override-button,
   .review-corner-start {
     position: static;
-    margin-top: 5px;
+    margin-top: var(--reveal-button-gap);
   }
 
   .review-override-button {
