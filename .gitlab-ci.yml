@@ -6,6 +6,9 @@ stages:
 
 variables:
   PNPM_HOME: .pnpm-home
+  # The store dir comes from the environment, not `pnpm config set`: on the shell-executor runner the
+  # user-level pnpm config is a read-only home-manager file in /nix/store, so writing it fails (EACCES).
+  npm_config_store_dir: .pnpm-store
   # Release notes are generated from the commit history and its v*.*.* tags at build
   # time, so jobs need a full clone, not GitLab's default shallow one.
   GIT_DEPTH: '0'
@@ -24,7 +27,6 @@ before_script:
   - if [ "$(git rev-parse --is-shallow-repository)" = "true" ]; then git fetch --unshallow --tags || true; fi
   # Shell-executor runners (nix node) cannot write the corepack shims; pnpm is already on PATH there.
   - corepack enable || true
-  - pnpm config set store-dir .pnpm-store
   - pnpm install --frozen-lockfile
 
 test:
